@@ -1,0 +1,39 @@
+name: BOSS daily Kaggle controller
+
+on:
+  schedule:
+    # 00:00 UTC = 05:00 Pakistan Standard Time
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: boss-kaggle-controller
+  cancel-in-progress: false
+
+jobs:
+  trigger-kaggle:
+    name: Submit Kaggle notebook run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_KERNEL_ID: ${{ secrets.KAGGLE_KERNEL_ID }}
+      KAGGLE_TIMEOUT_SECONDS: "12600"
+    steps:
+      - name: Check out BOSS
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade kaggle
+
+      - name: Submit scheduled Kaggle run
+        run: bash scripts/trigger_kaggle.sh
