@@ -1,19 +1,25 @@
 # BOSS — Kaggle Notebook Controller
 
-BOSS is a small GitHub Actions controller for triggering an existing Kaggle notebook on a daily schedule or manually.
+BOSS is a small GitHub Actions controller for submitting your Kaggle notebook as a daily batch run or manually.
 
 ## Important limitation
 
-This controller uses the Kaggle CLI `kernels pull` and `kernels push` commands to start a **batch notebook run**. It does **not** start, stop, or manage a Kaggle interactive editor session, and it does not guarantee that a Gradio URL will remain available as a live web app. Kaggle documents notebook scheduling and batch execution separately from interactive Jupyter Server sessions.
+This controller uses the Kaggle CLI `kernels pull` and `kernels push` commands to start a **batch notebook run**. It does **not** start, stop, or manage a Kaggle interactive editor session, and it does not guarantee that a Gradio URL will remain available as a live web app. Kaggle controls queueing, hardware availability, execution, and quota.
 
-## Default schedule
+## Daily schedule
 
-- Daily at **00:00 UTC (05:00 Pakistan Standard Time)**.
+- Starts the submission at **02:00 Pakistan Standard Time (PKT)**, which is **21:00 UTC** on the previous calendar day.
+- Kaggle batch-run maximum requested runtime: **10,800 seconds (3 hours)**, ending by the 3-hour timeout if Kaggle accepts and runs it continuously.
+- Requested accelerator: **NvidiaTeslaT4**.
 - Manual run is also available from the GitHub Actions tab.
-- Requested Kaggle run timeout: **12,600 seconds (3.5 hours)**.
-- Requested accelerator: **NvidiaTeslaT4 (T4 ×2 where Kaggle allocates it)**.
 
-GitHub cron uses UTC. Change the cron expression in `.github/workflows/kaggle-daily.yml` if you want a different time.
+GitHub cron uses UTC. The schedule is defined in `.github/workflows/kaggle-daily.yml`.
+
+## GitHub Actions usage
+
+This repository is public and the workflow uses the standard `ubuntu-latest` GitHub-hosted runner. GitHub documents standard runners in public repositories as free, so these daily controller jobs do not consume the included minutes for private repositories. The GitHub job only installs the CLI and submits the Kaggle request; it does **not** stay running for the three-hour Kaggle session.
+
+Avoid changing this job to a larger runner or making the repository private without checking billing first. See [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 ## One-time setup
 
@@ -27,29 +33,30 @@ In the BOSS repository, open **Settings → Secrets and variables → Actions �
 
 Do not paste API keys, passwords, or tokens into chat, source files, or workflow logs. Keep them in GitHub Actions Secrets only.
 
-## Run it
+## Run and check
 
 1. Add the three secrets above.
 2. Open **Actions → BOSS daily Kaggle controller**.
-3. Choose **Run workflow** to test it manually.
-4. Open the workflow run log to see whether Kaggle accepted the request.
-5. To check status from GitHub, open **Actions → BOSS check Kaggle status → Run workflow**. You can also check directly on Kaggle.
+3. Choose **Run workflow** for a one-time manual test.
+4. Open the workflow run log to check whether Kaggle accepted the request.
+5. To check notebook status, open **Actions → BOSS check Kaggle status → Run workflow**, or check directly on Kaggle.
 
-The workflow only submits a run request. Kaggle controls queueing, hardware availability, execution, and quota.
+The scheduled workflow submits one request per day. The manual test is optional; avoid repeatedly dispatching it because every submission may consume Kaggle quota.
+
+## Kaggle quota
+
+A 3-hour maximum run can use up to 3 GPU hours when a GPU is allocated. It is a maximum requested runtime, not a promise that Kaggle will grant the GPU or that the notebook will finish successfully. Check the quota shown in your Kaggle account.
 
 ## Files
 
 - `.github/workflows/kaggle-daily.yml` — daily and manual GitHub Actions workflow.
 - `scripts/trigger_kaggle.sh` — safely configures Kaggle CLI and submits the notebook run.
-- `scripts/check_kaggle_status.sh` — reads the latest notebook run status.
-- `.github/workflows/kaggle-status.yml` — manually checks the Kaggle run status from Actions.
+- `scripts/check_kaggle_status.sh` — checks the latest notebook run status.
+- `.github/workflows/kaggle-status.yml` — manually checks Kaggle status.
 - `.gitignore` — prevents local credentials and generated files from being committed.
-
-## Quota and cost
-
-A 3.5-hour maximum run can use up to 3.5 GPU hours when a GPU is allocated. It is a maximum runtime, not a promise that Kaggle will grant the GPU or that the notebook will finish successfully. Monitor your Kaggle quota and disable the schedule if you do not want daily runs.
 
 ## References
 
 - [Kaggle Notebooks documentation](https://www.kaggle.com/docs/notebooks)
 - [Kaggle CLI — kernels](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md)
+- [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
