@@ -33,7 +33,7 @@ Do not paste API keys, passwords, or tokens into chat, source files, or workflow
 2. Open **Actions → BOSS daily Kaggle controller**.
 3. Choose **Run workflow** to test it manually.
 4. Open the workflow run log to see whether Kaggle accepted the request.
-5. Check the notebook's run status on Kaggle.
+5. To check status from GitHub, open **Actions → BOSS check Kaggle status → Run workflow**. You can also check directly on Kaggle.
 
 The workflow only submits a run request. Kaggle controls queueing, hardware availability, execution, and quota.
 
@@ -41,6 +41,8 @@ The workflow only submits a run request. Kaggle controls queueing, hardware avai
 
 - `.github/workflows/kaggle-daily.yml` — daily and manual GitHub Actions workflow.
 - `scripts/trigger_kaggle.sh` — safely configures Kaggle CLI and submits the notebook run.
+- `scripts/check_kaggle_status.sh` — reads the latest notebook run status.
+- `.github/workflows/kaggle-status.yml` — manually checks the Kaggle run status from Actions.
 - `.gitignore` — prevents local credentials and generated files from being committed.
 
 ## Quota and cost
