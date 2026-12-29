@@ -2,8 +2,8 @@ name: BOSS daily Kaggle controller
 
 on:
   schedule:
-    # 00:00 UTC = 05:00 Pakistan Standard Time
-    - cron: "0 0 * * *"
+    # 21:00 UTC = 02:00 Pakistan Standard Time (next calendar day)
+    - cron: "0 21 * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,12 +17,14 @@ jobs:
   trigger-kaggle:
     name: Submit Kaggle notebook run
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # GitHub only submits the request; Kaggle runs the notebook remotely.
+    timeout-minutes: 10
     env:
       KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
       KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
       KAGGLE_KERNEL_ID: ${{ secrets.KAGGLE_KERNEL_ID }}
-      KAGGLE_TIMEOUT_SECONDS: "12600"
+      # Kaggle batch-run maximum: 3 hours (02:00–05:00 PKT)
+      KAGGLE_TIMEOUT_SECONDS: "10800"
     steps:
       - name: Check out BOSS
         uses: actions/checkout@v4
