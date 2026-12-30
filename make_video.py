@@ -189,7 +189,10 @@ def draw_parrot(d,x,y,t,flap=False):
     d.ellipse((x-15,y-70+lift,x+35,y-15+lift),fill=(65,171,82),outline=INK,width=4)
     d.ellipse((x+12,y-52+lift,x+25,y-39+lift),fill=(255,255,255))
     d.ellipse((x+17,y-48+lift,x+23,y-42+lift),fill=INK)
-    d.polygon([(x+32,y-37+lift),(x+62,y-28+lift),(x+35,y-17+lift)],fill=(238,163,48),outline=INK)
+    if flap:
+        d.polygon([(x+32,y-39+lift),(x+68,y-29+lift),(x+35,y-12+lift)],fill=(238,163,48),outline=INK)
+    else:
+        d.polygon([(x+32,y-37+lift),(x+62,y-28+lift),(x+35,y-17+lift)],fill=(238,163,48),outline=INK)
     if flap:
         d.polygon([(x-22,y+5+lift),(x-85,y-30+lift),(x-65,y+35+lift)],fill=(40,130,66),outline=INK)
     else:
