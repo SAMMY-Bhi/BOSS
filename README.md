@@ -1,33 +1,33 @@
-# BOSS — Coding-to-Video (2D Cartoon MVP)
+# BOSS — Urdu 2D Cartoon Video Generator
 
-This repository creates an MP4 directly from Python code. It does **not** create a website, web app, or GUI.
+BOSS creates an MP4 directly from Python code. It does not launch a website, app, or dashboard.
 
-## Run locally
+## Generate the cartoon
 
 1. Install Python 3.10+ and FFmpeg.
-2. Install dependencies: `pip install -r requirements.txt`
+2. Install packages: `pip install -r requirements.txt`
 3. Run: `python make_video.py`
-4. Find the result at `output/boss_cartoon_story.mp4`
+4. Output: `output/boss_cartoon_story.mp4`
 
-## Run on Kaggle
+## Kaggle Notebook
 
-1. Upload `BOSS_Cartoon_Video.ipynb` as a Kaggle Notebook.
-2. Enable Internet in Notebook settings (Urdu narration uses gTTS).
-3. Run the notebook cell(s). The MP4 is written to `/kaggle/working/output/` and can be downloaded from the notebook output.
+1. Upload `BOSS_Cartoon_Video.ipynb` to Kaggle.
+2. Turn Internet on in Notebook settings (gTTS needs it for Urdu speech).
+3. Run the notebook. The MP4 is created in the notebook's `output/` folder.
 
-A GPU is not required for this first 2D renderer. Kaggle CPU is enough; selecting a GPU does not make this Pillow/FFmpeg animation faster.
+## GitHub Actions
 
-## What this first version does
+Open the Actions tab, choose **Create Cartoon Video**, select **Run workflow**, and download the `BOSS-cartoon-video` artifact when the run completes.
 
-- Original recurring 2D characters (Ali in blue, Maryam in mustard).
-- A different eight-scene Urdu story.
-- Urdu narration generated per scene.
-- Scene duration follows the generated narration length, reducing voice drift.
-- A simple mouth movement during dialogue.
-- H.264/AAC MP4 output.
+## Current episode
 
-## Honest limitations
+The generator now contains a new nine-scene Urdu comedy, **"آخری سموسہ کہاں گیا؟"**, with recurring original characters Sana, Dadi, and Mithu the parrot. It draws its own 2D rooms, kitchen, courtyard, characters, captions, and animation frames. It is a hand-drawn/vector 2D cartoon approach inspired by the broad look of TV cartoons; it does not copy the exact characters or artwork from the reference clip.
 
-This is a working first-generation 2D cartoon pipeline, not photorealistic AI video. Character motion and lip movement are procedural approximations, not neural lip-sync. gTTS requires internet and voice quality/availability depends on the service. The first story is included in `make_video.py`; customize the `STORY` list for a new plot while keeping the same character drawing code.
+Each scene's speech is generated separately. Its audio is padded to a whole number of video frames, and the final MP4 is checked for audio/video streams and close total-duration alignment.
 
-GitHub-hosted Actions runners do not provide a general-purpose GPU. Use Kaggle for notebook execution, or your own machine for local execution.
+## Important limitations
+
+- Urdu speech is generated online by gTTS, so Internet access is required.
+- Character mouth movement is timed to the active dialogue scene but is not phoneme-level AI lip-sync.
+- The characters and backgrounds are original procedural drawings; they are not frame-for-frame replicas of the supplied reference video.
+- The workflow uses CPU rendering. A GPU is not required for this Pillow/FFmpeg 2D animation.
