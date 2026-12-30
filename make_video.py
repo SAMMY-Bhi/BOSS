@@ -60,7 +60,7 @@ def get_font(size, bold=False):
     return ImageFont.load_default()
 
 def rtl(text):
-    if any("\\u0600" <= ch <= "\\u06ff" for ch in text):
+    if any("\u0600" <= ch <= "\u06ff" for ch in text):
         return get_display(arabic_reshaper.reshape(text))
     return text
 
