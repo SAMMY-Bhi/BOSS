@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import math
 import os
-import random
 import subprocess
-import sys
 from pathlib import Path
 
 try:
     from PIL import Image, ImageDraw, ImageFont
     from gtts import gTTS
+    import arabic_reshaper
+    from bidi.algorithm import get_display
 except ImportError as exc:
     raise SystemExit("Install dependencies first: pip install -r requirements.txt") from exc
 
@@ -59,6 +59,7 @@ STORY = [
 
 def font(size: int, bold: bool = False):
     candidates = [
+        "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
     ]
@@ -68,7 +69,10 @@ def font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 def centered(draw, xy, text, fnt, fill, anchor="mm"):
-    draw.text(xy, text, font=fnt, fill=fill, anchor=anchor, direction="rtl" if any("\u0600" <= c <= "\u06ff" for c in text) else None)
+    # Shape Urdu/Arabic letters and reorder them for correct right-to-left display.
+    if any("\u0600" <= ch <= "\u06ff" for ch in text):
+        text = get_display(arabic_reshaper.reshape(text))
+    draw.text(xy, text, font=fnt, fill=fill, anchor=anchor)
 
 def draw_character(draw, x, y, scale, name, talking=False, step=0):
     # Stable model sheet: Ali wears blue; Maryam wears mustard. Only pose/mouth animate.
@@ -153,19 +157,23 @@ def main():
     if not shutil_which("ffmpeg"):
         raise SystemExit("FFmpeg is required. Install FFmpeg and retry.")
     audio_parts = []
-    scene_durations = []
+    scene_frame_counts = []
     print("Creating Urdu narration...")
     for i, (line, title, subtitle) in enumerate(STORY):
         mp3 = WORK / f"voice_{i:02d}.mp3"
         gTTS(text=line, lang="ur", slow=False).save(str(mp3))
         clip = AudioSegment.from_file(mp3)
-        # Small consistent pause after each line; frames use the exact audio duration.
-        audio_parts.append(clip + AudioSegment.silent(duration=450))
-        scene_durations.append(max(2.8, len(clip) / 1000 + 0.45))
+        # Quantize each scene to whole video frames, then pad audio to that exact duration.
+        target_frames = math.ceil((len(clip) + 450) * FPS / 1000)
+        target_ms = round(target_frames * 1000 / FPS)
+        padded = clip + AudioSegment.silent(duration=max(0, target_ms - len(clip)))
+        audio_parts.append(padded)
+        scene_frame_counts.append(target_frames)
         print(f"  scene {i+1}/{len(STORY)}: {len(clip)/1000:.1f}s narration")
     narration = sum(audio_parts, AudioSegment.empty())
-    audio_file = WORK / "narration.mp3"
-    narration.export(audio_file, format="mp3", bitrate="192k")
+    # Lossless PCM WAV avoids MP3 encoder-padding differences at scene boundaries.
+    audio_file = WORK / "narration.wav"
+    narration.export(audio_file, format="wav")
 
     silent_video = WORK / "silent_video.mp4"
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
@@ -175,8 +183,7 @@ def main():
            "-pix_fmt", "yuv420p", str(silent_video)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
-        for i, ((line, title, subtitle), duration) in enumerate(zip(STORY, scene_durations)):
-            frames = max(1, int(duration * FPS))
+        for i, ((line, title, subtitle), frames) in enumerate(zip(STORY, scene_frame_counts)):
             speaker = "Ali" if i % 2 == 0 else "Maryam"
             for f in range(frames):
                 frame = render_frame(i, f, frames, title, subtitle, speaker)
@@ -194,8 +201,21 @@ def main():
 
     final = OUT / "boss_cartoon_story.mp4"
     ffmpeg_encode(silent_video, audio_file, final)
+    # Verify that both streams exist and their durations are aligned.
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+         "-of", "default=noprint_wrappers=1", str(final)],
+        check=True, capture_output=True, text=True
+    )
+    lines = probe.stdout.strip().splitlines()
+    if "codec_type=video" not in lines or "codec_type=audio" not in lines:
+        raise RuntimeError("Final MP4 is missing its audio or video stream.")
+    durations = [float(line.split("=", 1)[1]) for line in lines if line.startswith("duration=")]
+    if len(durations) >= 2 and abs(durations[0] - durations[1]) > (2 / FPS):
+        raise RuntimeError(f"Audio/video duration mismatch: {durations}")
     print(f"\nDONE: {final}")
     print(f"Duration: {len(narration)/1000:.1f} seconds")
+    print("Verified: MP4 contains audio and video with aligned total durations.")
     print("Note: Urdu TTS requires internet access during generation.")
 
 def shutil_which(name):
