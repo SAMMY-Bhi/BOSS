@@ -1,11 +1,6 @@
 name: Create Cartoon Video
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "make_video.py"
-      - "requirements.txt"
-      - ".github/workflows/create-video.yml"
 
 permissions:
   contents: read
