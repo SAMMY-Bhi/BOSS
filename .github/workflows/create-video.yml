@@ -1,0 +1,40 @@
+name: Create Cartoon Video
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "make_video.py"
+      - "requirements.txt"
+      - ".github/workflows/create-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout BOSS
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Generate MP4
+        run: python make_video.py
+      - name: Upload generated MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: BOSS-cartoon-video
+          path: output/boss_cartoon_story.mp4
+          if-no-files-found: error
+          retention-days: 3
