@@ -86,9 +86,15 @@ def draw_character(draw, x, y, scale, name, talking=False, step=0):
     draw.line((x+18*scale, y+185*scale, x+23*scale-leg_shift, y+255*scale), fill=INK, width=max(5,int(13*scale)))
     draw.ellipse((x-48*scale, y+245*scale, x-5*scale, y+265*scale), fill=(70,48,40))
     draw.ellipse((x+5*scale, y+245*scale, x+48*scale, y+265*scale), fill=(70,48,40))
-    # head
-    draw.ellipse((x-r, y-r, x+r, y+r), fill=SKIN, outline=INK, width=max(2,int(3*scale)))
-    draw.pieslice((x-r-2, y-r-5, x+r+2, y+r//2), 180, 360, fill=hair)
+    # Distinct, consistent character designs: Ali has dark hair; Maryam wears a mustard hijab.
+    if name == "Maryam":
+        draw.ellipse((x-r-10*scale, y-r-10*scale, x+r+10*scale, y+r+34*scale),
+                     fill=GOLD, outline=INK, width=max(2,int(3*scale)))
+        draw.ellipse((x-r+8*scale, y-r+7*scale, x+r-8*scale, y+r+10*scale),
+                     fill=SKIN, outline=INK, width=max(2,int(2*scale)))
+    else:
+        draw.ellipse((x-r, y-r, x+r, y+r), fill=SKIN, outline=INK, width=max(2,int(3*scale)))
+        draw.pieslice((x-r-2, y-r-5, x+r+2, y+r//2), 180, 360, fill=hair)
     # eyes
     draw.ellipse((x-20*scale, y-5*scale, x-10*scale, y+7*scale), fill=INK)
     draw.ellipse((x+10*scale, y-5*scale, x+20*scale, y+7*scale), fill=INK)
